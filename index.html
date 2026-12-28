@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LovelY MoneY — Flexible Instant Loan</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Tamil -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Tamil:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    /* Global styling matching LovelY MoneY purple/white mobile-first theme */
+    :root {
+      --primary: #4c1d95;
+      --primary-dark: #2e1065;
+      --primary-light: #7c3aed;
+      --accent: #ec4899;
+      --bg-page: #f5f3ff;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans Tamil', sans-serif;
+      background-color: var(--bg-page);
+      color: #1e1b4b;
+      padding-bottom: 84px;
+      margin: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-header {
+      background: linear-gradient(135deg, #2e1065 0%, #5b21b6 60%, #7c3aed 100%);
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 18px;
+      box-shadow: 0 4px 18px rgba(76, 29, 149, 0.08);
+      border: 1px solid rgba(124, 58, 237, 0.12);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #5b21b6, #7c3aed);
+      color: #fff;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:active { transform: scale(0.98); }
+    .btn-success {
+      background: linear-gradient(135deg, #059669, #10b981);
+      color: #fff;
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626, #ef4444);
+      color: #fff;
+    }
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid #ede9fe;
+      box-shadow: 0 -4px 20px rgba(76, 29, 149, 0.08);
+      z-index: 50;
+    }
+    .nav-btn {
+      color: #6b7280;
+      transition: all 0.2s ease;
+    }
+    .nav-btn.active {
+      color: #5b21b6;
+      font-weight: 700;
+    }
+    .nav-btn.active i {
+      transform: translateY(-2px);
+    }
+    .tab-page {
+      display: none;
+      animation: fadeIn 0.22s ease;
+    }
+    .tab-page.active {
+      display: block;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .q-pill {
+      white-space: nowrap;
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid #ddd6fe;
+      background: #fff;
+      color: #4c1d95;
+      cursor: pointer;
+    }
+    .q-pill.active {
+      background: #5b21b6;
+      color: #fff;
+      border-color: #5b21b6;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    /* Modal / Toast */
+    #toast-container {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 999;
+      width: 92%;
+      max-width: 420px;
+      pointer-events: none;
+    }
+    .toast-msg {
+      pointer-events: auto;
+      animation: fadeIn 0.2s ease;
+    }
+  </style>
+</head>
+<body>
+  <!-- Toast Notification Container (replaces alert/confirm) -->
+  <div id="toast-container" class="space-y-2"></div>
+
+  <!-- Header -->
+  <header class="app-header text-white px-4 pt-4 pb-5 rounded-b-3xl shadow-lg sticky top-0 z-40">
+    <div class="max-w-lg mx-auto">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-sm font-bold">LM</span>
+            <h1 class="text-lg font-extrabold tracking-tight" data-i18n="appName">LovelY MoneY</h1>
+          </div>
+          <p class="text-xs text-purple-200 mt-0.5" data-i18n="tagline">உடனடி நெகிழ்வான கடன்</p>
+        </div>
+        <!-- Dynamic Language Selector -->
+        <select id="lang-select" onchange="changeLanguage(this.value)"
+          class="bg-white/15 border border-white/25 text-white text-xs font-semibold rounded-xl px-2.5 py-2 outline-none backdrop-blur-sm">
+          <option value="ta" class="text-slate-900">தமிழ்</option>
+          <option value="en" class="text-slate-900">English</option>
+          <option value="hi" class="text-slate-900">हिन्दी</option>
+          <option value="te" class="text-slate-900">తెలుగు</option>
+          <option value="ml" class="text-slate-900">മലയാളം</option>
+          <option value="kn" class="text-slate-900">ಕನ್ನಡ</option>
+          <option value="mr" class="text-slate-900">मराठी</option>
+          <option value="bn" class="text-slate-900">বাংলা</option>
+        </select>
+      </div>
+
+      <!-- Status Strip -->
+      <div class="mt-3 flex items-center justify-between bg-white/10 rounded-2xl px-3 py-2 text-xs">
+        <span id="header-otp-status">OTP: ⏳</span>
+        <span id="header-kyc-status">KYC: 0/6</span>
+        <span id="header-role-badge" class="bg-pink-500/80 px-2 py-0.5 rounded-full font-semibold">Customer</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-lg mx-auto px-4 mt-4 space-y-4">
+
+    <!-- ==================== TAB 1: LOAN ==================== -->
+    <section id="tab-loan" class="tab-page active space-y-4">
+      <!-- Live Customer Loan Status Banner -->
+      <div id="customer-active-loan-banner" class="hidden card p-4 border-l-4 border-emerald-500 bg-emerald-50/60"></div>
+
+      <!-- Quick Loan Calculator Card -->
+      <div class="card p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-purple-950" data-i18n="loanTitle">கடன் விண்ணப்பம்</h2>
+          <span class="text-[11px] font-semibold bg-purple-100 text-purple-800 px-2.5 py-1 rounded-full">
+            <i class="fa-solid fa-bolt mr-1"></i>Instant
+          </span>
+        </div>
+
+        <!-- Customer Basic Info -->
+        <div class="grid grid-cols-1 gap-3">
+          <div>
+            <label class="text-xs font-semibold text-slate-600" data-i18n="lblFullName">முழுப் பெயர்</label>
+            <input id="loan-name" type="text" placeholder="உதா: Santhoshkumar M"
+              class="w-full mt-1 px-3 py-2.5 rounded-xl border border-purple-200 focus:ring-2 focus:ring-purple-400 outline-none text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600" data-i18n="lblMobile">மொபைல் எண்</label>
+            <input id="loan-mobile" type="tel" maxlength="10" placeholder="9876543210"
+              class="w-full mt-1 px-3 py-2.5 rounded-xl border border-purple-200 focus:ring-2 focus:ring-purple-400 outline-none text-sm" />
+          </div>
+        </div>
+
+        <!-- Amount Slider -->
+        <div>
+          <div class="flex justify-between text-xs font-semibold mb-1">
+            <span class="text-slate-600" data-i18n="lblAmount">கடன் தொகை (₹)</span>
+            <span id="loan-amount-display" class="text-purple-800 text-sm font-bold">₹15,000</span>
+          </div>
+          <input id="loan-amount" type="range" min="1000" max="500000" step="500" value="15000"
+            oninput="updateLoanCalculator()"
+            class="w-full accent-purple-700" />
+          <div class="flex justify-between text-[10px] text-slate-400 mt-0.5">
+            <span>₹1,000</span>
+            <span>₹5,00,000</span>
+          </div>
+        </div>
+
+        <!-- Tenure Selector -->
+        <div>
+          <label class="text-xs font-semibold text-slate-600" data-i18n="lblTenure">திருப்பிச் செலுத்தும் காலம் (மாதம்)</label>
+          <div class="grid grid-cols-4 gap-2 mt-1.5">
+            <button type="button" onclick="setTenure(3)" class="tenure-btn q-pill active" data-months="3">3M</button>
+            <button type="button" onclick="setTenure(6)" class="tenure-btn q-pill" data-months="6">6M</button>
+            <button type="button" onclick="setTenure(12)" class="tenure-btn q-pill" data-months="12">12M</button>
+            <button type="button" onclick="setTenure(24)" class="tenure-btn q-pill" data-months="24">24M</button>
+          </div>
+        </div>
+
+        <!-- Live Itemized Fee Breakdown (synced from Owner Charges Settings) -->
+        <div class="bg-purple-50 rounded-2xl p-3.5 space-y-1.5 text-xs">
+          <div class="font-bold text-purple-900 mb-1 flex items-center justify-between">
+            <span data-i18n="lblBreakdown">கட்டண விவரம்</span>
+            <span class="text-[10px] text-purple-600 font-medium">Live Charges</span>
+          </div>
+          <div class="flex justify-between"><span data-i18n="lblInterest">வட்டி (Interest)</span><span id="bd-interest" class="font-semibold">14%</span></div>
+          <div class="flex justify-between"><span data-i18n="lblPartnerFee">பங்குதாரர் கட்டணம் (Partner Fee)</span><span id="bd-partner" class="font-semibold">₹0</span></div>
+          <div class="flex justify-between"><span data-i18n="lblPlatformFee">தளம் கட்டணம் (Platform Fee)</span><span id="bd-platform" class="font-semibold">₹0</span></div>
+          <div class="flex justify-between"><span data-i18n="lblTechFee">தொழில்நுட்ப கட்டணம் (Technology Fee)</span><span id="bd-tech" class="font-semibold">₹0</span></div>
+          <div class="flex justify-between"><span data-i18n="lblDocFee">ஆவணக் கட்டணம் (Document Fee)</span><span id="bd-doc" class="font-semibold">₹0</span></div>
+          <div class="flex justify-between"><span data-i18n="lblGst">GST</span><span id="bd-gst" class="font-semibold">₹0</span></div>
+          <hr class="border-purple-200 my-1" />
+          <div class="flex justify-between text-sm font-bold text-purple-950">
+            <span data-i18n="lblNetDisbursal">கையில் கிடைக்கும் தொகை</span>
+            <span id="bd-net">₹0</span>
+          </div>
+          <div class="flex justify-between text-xs font-bold text-emerald-700">
+            <span data-i18n="lblEmi">மாத EMI (தோராயம்)</span>
+            <span id="bd-emi">₹0/mo</span>
+          </div>
+        </div>
+
+        <!-- Bank Account Details -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="text-xs font-semibold text-slate-600" data-i18n="lblBankAcc">வங்கி கணக்கு எண்</label>
+            <input id="loan-acc" type="text" placeholder="000012345678"
+              class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200 text-xs outline-none focus:ring-2 focus:ring-purple-400" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600" data-i18n="lblIfsc">IFSC குறியீடு</label>
+            <input id="loan-ifsc" type="text" placeholder="SBIN0012345"
+              class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200 text-xs outline-none focus:ring-2 focus:ring-purple-400 uppercase" />
+          </div>
+        </div>
+
+        <button onclick="submitLoanApplication()"
+          class="btn-primary w-full py-3 rounded-2xl font-bold text-sm shadow-md">
+          <i class="fa-solid fa-paper-plane mr-2"></i><span data-i18n="btnApplyLoan">கடனுக்கு விண்ணப்பிக்கவும்</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: CUSTOMER OTP ==================== -->
+    <section id="tab-otp" class="tab-page space-y-4">
+      <div class="card p-5 space-y-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-mobile-screen-button"></i>
+          </div>
+          <div>
+            <h2 class="text-base font-bold text-purple-950" data-i18n="otpTitle">வாடிக்கையாளர் மொபைல் OTP</h2>
+            <p class="text-xs text-slate-500" data-i18n="otpSubtitle">உங்கள் மொபைல் எண்ணை உள்ளிட்டு OTP பெறவும்</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600" data-i18n="lblMobile">மொபைல் எண் (+91)</label>
+          <div class="flex gap-2 mt-1">
+            <input id="cust-otp-mobile" type="tel" maxlength="10" placeholder="9876543210"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm outline-none focus:ring-2 focus:ring-purple-400" />
+            <button onclick="sendCustomerOTP()" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-bold whitespace-nowrap" data-i18n="btnSendOtp">
+              OTP அனுப்பு
+            </button>
+          </div>
+        </div>
+
+        <div id="cust-otp-sim-banner" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-900"></div>
+
+        <div>
+          <label class="text-xs font-semibold text-slate-600" data-i18n="lblEnterOtp">OTP குறியீட்டை உள்ளிடவும்</label>
+          <input id="cust-otp-input" type="number" placeholder="6 இலக்க OTP"
+            class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-purple-200 text-center tracking-widest font-bold text-base outline-none focus:ring-2 focus:ring-purple-400" />
+        </div>
+
+        <button onclick="verifyCustomerOTP()" class="btn-success w-full py-3 rounded-2xl font-bold text-sm shadow-md">
+          <i class="fa-solid fa-circle-check mr-2"></i><span data-i18n="btnVerifyOtp">OTP சரிபார்க்கவும்</span>
+        </button>
+
+        <div id="cust-otp-verified-badge" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold text-center">
+          <i class="fa-solid fa-shield-check mr-1"></i> மொபைல் எண் வெற்றிகரமாக சரிபார்க்கப்பட்டது!
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: STEP-BY-STEP KYC (6 SEPARATE STEPS) ==================== -->
+    <section id="tab-kyc" class="tab-page space-y-4">
+      <!-- Progress Bar -->
+      <div class="card p-4">
+        <div class="flex justify-between items-center mb-2">
+          <h2 class="text-sm font-bold text-purple-950" data-i18n="kycTitle">படிப்படியான KYC சரிபார்ப்பு (6 படிகள்)</h2>
+          <span id="kyc-progress-text" class="text-xs font-bold text-purple-700">0/6</span>
+        </div>
+        <div class="w-full h-2.5 bg-purple-100 rounded-full overflow-hidden">
+          <div id="kyc-progress-bar" class="h-full bg-gradient-to-r from-purple-600 to-pink-500 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+        <!-- Step Pills -->
+        <div class="flex gap-2 overflow-x-auto no-scrollbar mt-3 pb-1">
+          <button onclick="goKycStep(1)" id="kyc-pill-1" class="q-pill active">1. Selfie</button>
+          <button onclick="goKycStep(2)" id="kyc-pill-2" class="q-pill">2. Aadhaar</button>
+          <button onclick="goKycStep(3)" id="kyc-pill-3" class="q-pill">3. PAN</button>
+          <button onclick="goKycStep(4)" id="kyc-pill-4" class="q-pill">4. Video Call</button>
+          <button onclick="goKycStep(5)" id="kyc-pill-5" class="q-pill">5. Audio Call</button>
+          <button onclick="goKycStep(6)" id="kyc-pill-6" class="q-pill">6. Voice</button>
+        </div>
+      </div>
+
+      <!-- STEP 1: Selfie Verification -->
+      <div id="kyc-step-1" class="card p-4 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-purple-950"><i class="fa-solid fa-camera text-purple-600 mr-1.5"></i>Step 1: Selfie Verification</h3>
+          <span id="status-step-1" class="text-[11px] font-semibold text-slate-400">Pending</span>
+        </div>
+        <div class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-video flex items-center justify-center">
+          <video id="selfie-video" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+          <img id="selfie-preview" class="w-full h-full object-cover hidden" alt="Selfie Preview" />
+          <p id="selfie-placeholder" class="text-xs text-slate-300 px-4 text-center">கேமராவைத் திறந்து தெளிவான செல்ஃபி எடுக்கவும்</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="startSelfieCamera()" class="btn-primary py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-video mr-1"></i>Start Camera</button>
+          <button onclick="captureSelfie()" class="btn-success py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-camera-retro mr-1"></i>Capture & Verify</button>
+        </div>
+        <canvas id="selfie-canvas" class="hidden"></canvas>
+      </div>
+
+      <!-- STEP 2: Aadhaar Verification -->
+      <div id="kyc-step-2" class="card p-4 space-y-3 hidden">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-purple-950"><i class="fa-solid fa-id-card text-purple-600 mr-1.5"></i>Step 2: Aadhaar Verification</h3>
+          <span id="status-step-2" class="text-[11px] font-semibold text-slate-400">Pending</span>
+        </div>
+        <input id="kyc-aadhaar-input" type="text" maxlength="12" placeholder="XXXX XXXX XXXX (12 digits)"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm tracking-widest outline-none focus:ring-2 focus:ring-purple-400" />
+        <button onclick="verifyAadhaar()" class="btn-success w-full py-2.5 rounded-xl text-xs font-bold">
+          <i class="fa-solid fa-check mr-1"></i>Verify Aadhaar & Next
+        </button>
+      </div>
+
+      <!-- STEP 3: PAN Verification -->
+      <div id="kyc-step-3" class="card p-4 space-y-3 hidden">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-purple-950"><i class="fa-solid fa-address-card text-purple-600 mr-1.5"></i>Step 3: PAN Verification</h3>
+          <span id="status-step-3" class="text-[11px] font-semibold text-slate-400">Pending</span>
+        </div>
+        <input id="kyc-pan-input" type="text" maxlength="10" placeholder="ABCDE1234F"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-purple-200 text-sm uppercase tracking-widest outline-none focus:ring-2 focus:ring-purple-400" />
+        <button onclick="verifyPAN()" class="btn-success w-full py-2.5 rounded-xl text-xs font-bold">
+          <i class="fa-solid fa-check mr-1"></i>Verify PAN & Next
+        </button>
+      </div>
+
+      <!-- STEP 4: Video Call Verification -->
+      <div id="kyc-step-4" class="card p-4 space-y-3 hidden">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-purple-950"><i class="fa-solid fa-video text-purple-600 mr-1.5"></i>Step 4: Video Call Verification</h3>
+          <span id="status-step-4" class="text-[11px] font-semibold text-slate-400">Pending</span>
+        </div>
+        <div class="relative bg-slate-900 rounded-2xl overflow-hidden aspect-video flex items-center justify-center">
+          <video id="vcall-video" autoplay playsinline muted class="w-full h-full object-cover hidden"></video>
+          <div id="vcall-overlay" class="text-center text-white p-4">
+            <i class="fa-solid fa-headset text-3xl text-purple-400 mb-2"></i>
+            <p class="text-xs font-semibold">Live Officer Video Call KYC</p>
+            <p id="vcall-timer" class="text-lg font-bold text-emerald-400 mt-1">00:00</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="startVideoCall()" class="btn-primary py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-phone-volume mr-1"></i>Join Video Call</button>
+          <button onclick="completeVideoCall()" class="btn-success py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-circle-check mr-1"></i>Complete & Next</button>
+        </div>
+      </div>
+
+      <!-- STEP 5: Audio Call Verification -->
+      <div id="kyc-step-5" class="card p-4 space-y-3 hidden">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-purple-950"><i class="fa-solid fa-phone text-purple-600 mr-1.5"></i>Step 5: Audio Call Verification</h3>
+          <span id="status-step-5" class="text-[11px] font-semibold text-slate-400">Pending</span>
+        </div>
+        <div class="bg-purple-50 border border-purple-200 rounded-2xl p-5 text-center space-y-2">
+          <div class="w-14 h-14 mx-auto rounded-full bg-purple-600 text-white flex items-center justify-center text-xl shadow-md">
+            <i class="fa-solid fa-phone-volume"></i>
+          </div>
+          <p class="text-sm font-bold text-purple-950">Audio Verification Call</p>
+          <p id="acall-status" class="text-xs text-slate-500">அதிகாரியுடன் ஆடியோ அழைப்பைத் தொடங்கவும்</p>
+          <p id="acall-timer" class="text-lg font-bold text-purple-700">00:00</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="startAudioCall()" class="btn-primary py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-phone mr-1"></i>Start Audio Call</button>
+          <button onclick="completeAudioCall()" class="btn-success py-2.5 rounded-xl text-xs font-bold"><i class="fa-solid fa-check mr-1"></i>Verify & Next</button>
+        </div>
+      </div>
+
+      <!-- STEP 6: Voice Verification -->
+      <div id="kyc-step-6" class="card p-4 space-y-3 hidden">
+        <div class="flex justify-between items-center">
+          <h3 class="text-sm font-bold text-purple-950"><i class="fa-solid fa-microphone-lines text-purple-600 mr-1.5"></i>Step 6: Voice Verification</h3>
+          <span id="status-step-6" class="text-[11px] font-semibold text-slate-400">Pending</span>
+        </div>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-center space-y-2">
+          <p class="text-xs text-indigo-800 font-semibold">கீழே உள்ள வாக்கியத்தைப் படித்துப் பதிவு செய்யவும்:</p>
+          <p class="text-sm font-bold text-purple-950">"நான் LovelY MoneY கடன் விதிமுறைகளை ஏற்கிறேன்."</p>
+          <audio id="voice-playback" controls class="w-full mt-2 hidden"></audio>
+          <p id="voice-status" class="text-xs text-slate-500">மைக்ரோஃபோன் தயார் நிலையில் உள்ளது</p>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-record-voice" onclick="toggleVoiceRecording()" class="btn-primary py-2.5 rounded-xl text-xs font-bold">
+            <i class="fa-solid fa-microphone mr-1"></i>Start Recording
+          </button>
+          <button onclick="completeVoiceVerification()" class="btn-success py-2.5 rounded-xl text-xs font-bold">
+            <i class="fa-solid fa-shield-check mr-1"></i>Verify Voice
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: PROFILE ==================== -->
+    <section id="tab-profile" class="tab-page space-y-4">
+      <div class="card p-5 space-y-4">
+        <div class="flex items-center gap-3">
+          <img id="profile-avatar" src="https://placehold.co/96x96/5b21b6/ffffff?text=LM"
+            class="w-16 h-16 rounded-2xl object-cover border-2 border-purple-200" alt="Profile" />
+          <div>
+            <h2 id="profile-name" class="text-base font-bold text-purple-950">Guest Customer</h2>
+            <p id="profile-mobile" class="text-xs text-slate-500">Mobile not verified</p>
+            <span id="profile-kyc-badge" class="inline-block mt-1 text-[10px] font-bold bg-purple-100 text-purple-800 px-2 py-0.5 rounded-full">KYC: 0/6</span>
+          </div>
+        </div>
+
+        <!-- Customer Loans History & Approved Next Step -->
+        <div class="border-t border-purple-100 pt-3">
+          <h3 class="text-xs font-bold text-purple-900 mb-2">எனது கடன் விண்ணப்பங்கள் (My Loans)</h3>
+          <div id="profile-loans-list" class="space-y-2.5 text-xs">
+            <p class="text-slate-400">இன்னும் விண்ணப்பங்கள் இல்லை.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: SEPARATE AI ASSISTANT ==================== -->
+    <section id="tab-ai" class="tab-page space-y-4">
+      <div class="card p-4 flex flex-col h-[70vh]">
+        <div class="flex items-center gap-2.5 pb-3 border-b border-purple-100">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-600 to-pink-500 text-white flex items-center justify-center text-lg">
+            <i class="fa-solid fa-robot"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-bold text-purple-950">LovelY AI Assistant</h2>
+            <p class="text-[11px] text-emerald-600 font-semibold">● Online • Instant Loan & KYC Help</p>
+          </div>
+        </div>
+
+        <div id="ai-chat-box" class="flex-1 overflow-y-auto py-3 space-y-3 text-xs">
+          <div class="bg-purple-50 text-purple-950 p-3 rounded-2xl rounded-tl-sm max-w-[85%]">
+            வணக்கம்! நான் உங்கள் <strong>LovelY AI Assistant</strong>. கடன் தொகை, வட்டி, கட்டணங்கள் (GST/Fees), KYC படிகள் அல்லது Approve ஸ்டேட்டஸ் பற்றி எதையும் கேளுங்கள்!
+          </div>
+        </div>
+
+        <div class="flex gap-2 pt-2 border-t border-purple-100">
+          <input id="ai-input" type="text" placeholder="உங்கள் கேள்வியை டைப் செய்யவும்..."
+            onkeypress="if(event.key==='Enter') sendAiMessage()"
+            class="flex-1 px-3 py-2.5 rounded-xl border border-purple-200 text-xs outline-none focus:ring-2 focus:ring-purple-400" />
+          <button onclick="sendAiMessage()" class="btn-primary px-4 rounded-xl text-xs font-bold">
+            <i class="fa-solid fa-paper-plane"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 6: OWNER & ADMIN PANEL ==================== -->
+    <section id="tab-owner" class="tab-page space-y-4">
+      <!-- LOGIN VIEW (shown when logged out) -->
+      <div id="owner-login-card" class="card p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-purple-950">Owner / Admin Login</h2>
+            <p class="text-[11px] text-slate-500">Owner: 2FA + Dynamic Mobile OTP (No Email/Password)</p>
+          </div>
+          <span class="text-2xl">👑</span>
+        </div>
+
+        <!-- Login Mode Switch -->
+        <div class="grid grid-cols-2 gap-2 bg-purple-50 p-1 rounded-xl">
+          <button id="login-mode-owner" onclick="switchLoginMode('owner')" class="py-2 rounded-lg text-xs font-bold bg-white shadow text-purple-900">Owner Login</button>
+          <button id="login-mode-admin" onclick="switchLoginMode('admin')" class="py-2 rounded-lg text-xs font-bold text-slate-500">Admin Login</button>
+        </div>
+
+        <!-- Owner Login Form (2FA + Dynamic Mobile OTP) -->
+        <div id="owner-login-form" class="space-y-3">
+          <div class="bg-purple-50 rounded-xl p-3 text-xs text-purple-900 flex justify-between items-center">
+            <span>OTP அனுப்பப்படும் எண்: <strong id="login-owner-mobile-display">+91 8190925605</strong></span>
+            <button onclick="sendOwnerOTP()" class="text-purple-700 font-bold underline">Send OTP</button>
+          </div>
+          <div id="owner-otp-sim-banner" class="hidden bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-900"></div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Mobile OTP</label>
+            <input id="owner-login-otp" type="number" placeholder="6 இலக்க OTP"
+              class="w-full mt-1 px-3 py-2.5 rounded-xl border border-purple-200 text-sm outline-none focus:ring-2 focus:ring-purple-400" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">2FA Security Code</label>
+            <input id="owner-login-2fa" type="password" placeholder="Default: 222001"
+              class="w-full mt-1 px-3 py-2.5 rounded-xl border border-purple-200 text-sm outline-none focus:ring-2 focus:ring-purple-400" />
+          </div>
+          <button onclick="loginAsOwner()" class="btn-primary w-full py-3 rounded-2xl text-sm font-bold">
+            <i class="fa-solid fa-crown mr-1.5"></i>Owner Dashboard திறக்கவும்
+          </button>
+        </div>
+
+        <!-- Admin Login Form (Code/Email + Password) -->
+        <div id="admin-login-form" class="space-y-3 hidden">
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Admin Email or Code</label>
+            <input id="admin-login-id" type="text" placeholder="admin@lovely.com or ADM01"
+              class="w-full mt-1 px-3 py-2.5 rounded-xl border border-purple-200 text-sm outline-none" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Password</label>
+            <input id="admin-login-pass" type="password" placeholder="Password"
+              class="w-full mt-1 px-3 py-2.5 rounded-xl border border-purple-200 text-sm outline-none" />
+          </div>
+          <button onclick="loginAsAdmin()" class="btn-primary w-full py-3 rounded-2xl text-sm font-bold">
+            <i class="fa-solid fa-user-shield mr-1.5"></i>Admin Login
+          </button>
+        </div>
+      </div>
+
+      <!-- LOGGED-IN DASHBOARD -->
+      <div id="owner-dashboard" class="hidden space-y-4">
+        <!-- Control Bar -->
+        <div class="bg-gradient-to-r from-indigo-950 to-purple-900 text-white p-4 rounded-2xl flex items-center justify-between shadow-md">
+          <div>
+            <h2 id="dash-title" class="text-base font-bold">Owner Control</h2>
+            <p id="dash-subtitle" class="text-[11px] text-purple-200">Full Access & Settings</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="renderApplications(); renderWatchLogs();" class="bg-white/15 px-3 py-1.5 rounded-xl text-xs font-semibold">↻ Refresh</button>
+            <button onclick="logoutPanel()" class="bg-red-500 px-3 py-1.5 rounded-xl text-xs font-semibold">Logout</button>
+          </div>
+        </div>
+
+        <!-- Admin Quota Banner (visible only to Admins) -->
+        <div id="admin-quota-banner" class="hidden card p-3 bg-indigo-50 border border-indigo-200 text-xs text-indigo-900 font-semibold flex justify-between items-center">
+          <span>உங்கள் Loan Offers வரம்பு:</span>
+          <span id="admin-quota-count" class="bg-indigo-700 text-white px-2.5 py-1 rounded-full">0 / 0</span>
+        </div>
+
+        <!-- Owner Navigation Pills (Settings sections hidden for Admins) -->
+        <div id="owner-section-pills" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="switchOwnerSection('apps')" id="osec-pill-apps" class="q-pill active">Applications</button>
+          <button onclick="switchOwnerSection('profile')" id="osec-pill-profile" class="q-pill owner-only-pill">1. Owner Profile</button>
+          <button onclick="switchOwnerSection('charges')" id="osec-pill-charges" class="q-pill owner-only-pill">2. Loan Charges</button>
+          <button onclick="switchOwnerSection('security')" id="osec-pill-security" class="q-pill owner-only-pill">3. Security</button>
+          <button onclick="switchOwnerSection('admins')" id="osec-pill-admins" class="q-pill owner-only-pill">4. Approve for Admin</button>
+          <button onclick="switchOwnerSection('watch')" id="osec-pill-watch" class="q-pill owner-only-pill">5. Customer's Watch</button>
+        </div>
+
+        <!-- APPLICATIONS LIST (Both Owner & Admin) -->
+        <div id="osec-apps" class="space-y-3"></div>
+
+        <!-- SECTION 1: OWNER PROFILE -->
+        <div id="osec-profile" class="card p-4 space-y-3 hidden">
+          <h3 class="text-sm font-bold text-purple-950">1. Owner Profile & Dynamic OTP Number</h3>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Owner Name</label>
+            <input id="cfg-owner-name" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Owner Login Mobile OTP Number (Editable)</label>
+            <input id="cfg-owner-mobile" type="tel" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200 text-sm" />
+            <p class="text-[10px] text-purple-600 mt-1">நீங்கள் இங்கு சேமிக்கும் நம்பருக்குத்தான் Owner Login OTP அனுப்பப்படும்.</p>
+          </div>
+          <button onclick="saveOwnerProfile()" class="btn-primary w-full py-2.5 rounded-xl text-xs font-bold">Save Owner Profile</button>
+        </div>
+
+        <!-- SECTION 2: LOAN DISPUTE & CHARGES -->
+        <div id="osec-charges" class="card p-4 space-y-3 hidden">
+          <h3 class="text-sm font-bold text-purple-950">2. Loan Dispute & Charges</h3>
+          <div class="grid grid-cols-2 gap-3 text-xs">
+            <div>
+              <label class="font-semibold text-slate-600">Interest (%)</label>
+              <input id="cfg-interest" type="number" step="0.1" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-600">Partner Fees (₹)</label>
+              <input id="cfg-partner" type="number" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-600">Platform Fees (₹)</label>
+              <input id="cfg-platform" type="number" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-600">Technology Fees (₹)</label>
+              <input id="cfg-tech" type="number" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-600">Document Fees (₹)</label>
+              <input id="cfg-doc" type="number" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-600">GST (%)</label>
+              <input id="cfg-gst" type="number" step="0.1" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200" />
+            </div>
+          </div>
+          <button onclick="saveCharges()" class="btn-primary w-full py-2.5 rounded-xl text-xs font-bold">Save Charges & Update Calculator</button>
+        </div>
+
+        <!-- SECTION 3: SECURITY -->
+        <div id="osec-security" class="card p-4 space-y-3 hidden">
+          <h3 class="text-sm font-bold text-purple-950">3. Security (2FA & Password Options)</h3>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Owner 2FA Code</label>
+            <input id="cfg-2fa" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200 text-sm" />
+          </div>
+          <div>
+            <label class="text-xs font-semibold text-slate-600">Optional Backup Password</label>
+            <input id="cfg-backup-pass" type="password" placeholder="Optional" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200 text-sm" />
+          </div>
+          <button onclick="saveSecurity()" class="btn-primary w-full py-2.5 rounded-xl text-xs font-bold">Update Security Settings</button>
+        </div>
+
+        <!-- SECTION 4: APPROVE FOR ADMIN -->
+        <div id="osec-admins" class="card p-4 space-y-4 hidden">
+          <h3 class="text-sm font-bold text-purple-950">4. Approve for Admin (Joining for Work)</h3>
+          <div class="bg-purple-50 p-3 rounded-2xl space-y-2.5 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <input id="adm-name" type="text" placeholder="Admin Name" class="px-3 py-2 rounded-xl border border-purple-200 bg-white" />
+              <input id="adm-code" type="text" placeholder="Code (e.g. ADM01)" class="px-3 py-2 rounded-xl border border-purple-200 bg-white uppercase" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="adm-email" type="email" placeholder="Email" class="px-3 py-2 rounded-xl border border-purple-200 bg-white" />
+              <input id="adm-pass" type="password" placeholder="Password" class="px-3 py-2 rounded-xl border border-purple-200 bg-white" />
+            </div>
+            <div>
+              <label class="font-semibold text-purple-900">Loan Offers Limit (இந்த Admin எத்தனை Loan Offers கொடுக்கலாம்?)</label>
+              <input id="adm-limit" type="number" min="1" value="5" class="w-full mt-1 px-3 py-2 rounded-xl border border-purple-200 bg-white" />
+            </div>
+            <button onclick="addAdmin()" class="btn-success w-full py-2.5 rounded-xl font-bold">
+              <i class="fa-solid fa-user-plus mr-1"></i>Add Admin & Grant Access
+            </button>
+          </div>
+          <div id="admin-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- SECTION 5: CUSTOMER'S WATCH -->
+        <div id="osec-watch" class="card p-4 space-y-3 hidden">
+          <div class="flex justify-between items-center">
+            <h3 class="text-sm font-bold text-purple-950">5. Customer's Watch (Live Visitor Log)</h3>
+            <button onclick="clearWatchLogs()" class="text-[11px] text-red-600 font-semibold">Clear</button>
+          </div>
+          <div id="watch-logs-list" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation Bar -->
+  <nav class="bottom-nav">
+    <div class="max-w-lg mx-auto grid grid-cols-6 py-2 px-1">
+      <button onclick="switchTab('loan')" id="nav-loan" class="nav-btn active flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-house text-base"></i><span data-i18n="navLoan">Loan</span>
+      </button>
+      <button onclick="switchTab('otp')" id="nav-otp" class="nav-btn flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-mobile-screen text-base"></i><span data-i18n="navOtp">OTP</span>
+      </button>
+      <button onclick="switchTab('kyc')" id="nav-kyc" class="nav-btn flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-video text-base"></i><span data-i18n="navKyc">KYC</span>
+      </button>
+      <button onclick="switchTab('profile')" id="nav-profile" class="nav-btn flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-user text-base"></i><span data-i18n="navProfile">Profile</span>
+      </button>
+      <button onclick="switchTab('ai')" id="nav-ai" class="nav-btn flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-robot text-base"></i><span data-i18n="navAi">AI</span>
+      </button>
+      <button onclick="switchTab('owner')" id="nav-owner" class="nav-btn flex flex-col items-center gap-0.5 text-[10px]">
+        <i class="fa-solid fa-crown text-base text-amber-500"></i><span data-i18n="navOwner">Owner</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // Optional Firebase Realtime Database Hook Placeholder (replace with your project config)
+    const FIREBASE_CONFIG = {
+      databaseURL: "" // e.g., "https://your-project-default-rtdb.firebaseio.com"
+    };
+
+    // Multi-language Dictionary (8 Languages, Tamil default)
+    const I18N = {
+      ta: {
+        appName: "LovelY MoneY", tagline: "உடனடி நெகிழ்வான கடன்",
+        loanTitle: "கடன் விண்ணப்பம்", lblFullName: "முழுப் பெயர்", lblMobile: "மொபைல் எண்",
+        lblAmount: "கடன் தொகை (₹)", lblTenure: "திருப்பிச் செலுத்தும் காலம் (மாதம்)",
+        lblBreakdown: "கட்டண விவரம்", lblInterest: "வட்டி (Interest)",
+        lblPartnerFee: "பங்குதாரர் கட்டணம்", lblPlatformFee: "தளம் கட்டணம்",
+        lblTechFee: "தொழில்நுட்ப கட்டணம்", lblDocFee: "ஆவணக் கட்டணம்", lblGst: "GST",
+        lblNetDisbursal: "கையில் கிடைக்கும் தொகை", lblEmi: "மாத EMI (தோராயம்)",
+        lblBankAcc: "வங்கி கணக்கு எண்", lblIfsc: "IFSC குறியீடு",
+        btnApplyLoan: "கடனுக்கு விண்ணப்பிக்கவும்", otpTitle: "வாடிக்கையாளர் மொபைல் OTP",
+        otpSubtitle: "உங்கள் மொபைல் எண்ணை உள்ளிட்டு OTP பெறவும்", btnSendOtp: "OTP அனுப்பு",
+        lblEnterOtp: "OTP குறியீட்டை உள்ளிடவும்", btnVerifyOtp: "OTP சரிபார்க்கவும்",
+        kycTitle: "படிப்படியான KYC சரிபார்ப்பு (6 படிகள்)",
+        navLoan: "Loan", navOtp: "OTP", navKyc: "KYC", navProfile: "Profile", navAi: "AI", navOwner: "Owner"
+      },
+      en: {
+        appName: "LovelY MoneY", tagline: "Flexible Instant Loan",
+        loanTitle: "Loan Application", lblFullName: "Full Name", lblMobile: "Mobile Number",
+        lblAmount: "Loan Amount (₹)", lblTenure: "Repayment Tenure (Months)",
+        lblBreakdown: "Charges Breakdown", lblInterest: "Interest",
+        lblPartnerFee: "Partner Fee", lblPlatformFee: "Platform Fee",
+        lblTechFee: "Technology Fee", lblDocFee: "Document Fee", lblGst: "GST",
+        lblNetDisbursal: "Net Disbursal Amount", lblEmi: "Monthly EMI (Approx)",
+        lblBankAcc: "Bank Account No", lblIfsc: "IFSC Code",
+        btnApplyLoan: "Apply for Loan", otpTitle: "Customer Mobile OTP",
+        otpSubtitle: "Enter your mobile number to receive OTP", btnSendOtp: "Send OTP",
+        lblEnterOtp: "Enter OTP Code", btnVerifyOtp: "Verify OTP",
+        kycTitle: "Step-by-Step KYC Verification (6 Steps)",
+        navLoan: "Loan", navOtp: "OTP", navKyc: "KYC", navProfile: "Profile", navAi: "AI", navOwner: "Owner"
+      },
+      hi: { appName: "LovelY MoneY", tagline: "तुरंत लचीला लोन", loanTitle: "लोन आवेदन", btnApplyLoan: "लोन के लिए आवेदन करें", btnSendOtp: "OTP भेजें", btnVerifyOtp: "OTP सत्यापित करें" },
+      te: { appName: "LovelY MoneY", tagline: "తక్షణ రుణం", loanTitle: "రుణ దరఖాస్తు", btnApplyLoan: "రుణానికి దరఖాస్తు చేయండి", btnSendOtp: "OTP పంపండి", btnVerifyOtp: "OTP ధృవీకరించండి" },
+      ml: { appName: "LovelY MoneY", tagline: "തൽക്ഷണ വായ്പ", loanTitle: "വായ്പാ അപേക്ഷ", btnApplyLoan: "വായ്പയ്ക്ക് അപേക്ഷിക്കുക", btnSendOtp: "OTP അയയ്ക്കുക", btnVerifyOtp: "OTP സ്ഥിരീകരിക്കുക" },
+      kn: { appName: "LovelY MoneY", tagline: "ತಕ್ಷಣದ ಸಾಲ", loanTitle: "ಸಾಲದ ಅರ್ಜಿ", btnApplyLoan: "ಸಾಲಕ್ಕೆ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ", btnSendOtp: "OTP ಕಳುಹಿಸಿ", btnVerifyOtp: "OTP ಪರಿಶೀಲಿಸಿ" },
+      mr: { appName: "LovelY MoneY", tagline: "त्वरित कर्ज", loanTitle: "कर्ज अर्ज", btnApplyLoan: "कर्जासाठी अर्ज करा", btnSendOtp: "OTP पाठवा", btnVerifyOtp: "OTP सत्यापित करा" },
+      bn: { appName: "LovelY MoneY", tagline: "তাৎক্ষণিক লোন", loanTitle: "লোনের আবেদন", btnApplyLoan: "লোনের জন্য আবেদন করুন", btnSendOtp: "OTP পাঠান", btnVerifyOtp: "OTP যাচাই করুন" }
+    };
+
+    // App State with localStorage Persistence
+    const DEFAULT_STATE = {
+      lang: "ta",
+      tenure: 3,
+      customer: { name: "", mobile: "", otpVerified: false, generatedOtp: null },
+      kyc: { selfie: null, aadhaar: "", pan: "", videoCall: false, audioCall: false, voice: false },
+      ownerProfile: { name: "Santhoshkumar M", mobile: "+91 8190925605", twoFA: "222001", backupPass: "", generatedOtp: null },
+      charges: { interest: 14, partner: 250, platform: 199, tech: 150, doc: 200, gst: 18 },
+      admins: [],
+      applications: [
+        {
+          id: "LM146738", name: "Santhoshkumar M", mobile: "+91 8190925605", pan: "MMUPS0570D",
+          acc: "39649697299", ifsc: "SBIN0012771", amount: 15000, rate: 14, tenure: 6,
+          status: "Pending", nextStep: "", avatar: "https://placehold.co/96x96/5b21b6/ffffff?text=SM",
+          createdAt: new Date().toLocaleString()
+        }
+      ],
+      watchLogs: []
+    };
+
+    let state = loadState();
+    let currentSession = { role: "customer", adminId: null };
+    let vcallInterval = null, acallInterval = null, mediaRecorder = null, voiceChunks = [];
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem("lovely_money_state_v2");
+        if (saved) return Object.assign({}, DEFAULT_STATE, JSON.parse(saved));
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try { localStorage.setItem("lovely_money_state_v2", JSON.stringify(state)); } catch (e) {}
+    }
+
+    function showToast(msg, type = "info") {
+      const box = document.getElementById("toast-container");
+      const colors = {
+        success: "bg-emerald-600 text-white",
+        error: "bg-red-600 text-white",
+        info: "bg-purple-900 text-white"
+      };
+      const el = document.createElement("div");
+      el.className = `toast-msg ${colors[type] || colors.info} px-4 py-2.5 rounded-2xl shadow-lg text-xs font-semibold text-center`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    // Navigation
+    function switchTab(tab) {
+      document.querySelectorAll(".tab-page").forEach(p => p.classList.remove("active"));
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      document.getElementById(`tab-${tab}`).classList.add("active");
+      document.getElementById(`nav-${tab}`).classList.add("active");
+      if (tab === "loan") logCustomerWatch("Visited Loan Section");
+      if (tab === "profile") renderProfile();
+      if (tab === "owner") {
+        document.getElementById("login-owner-mobile-display").textContent = state.ownerProfile.mobile;
+      }
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Language Switcher
+    function changeLanguage(lang) {
+      state.lang = lang;
+      saveState();
+      const dict = I18N[lang] || I18N.en;
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key]) el.textContent = dict[key];
+      });
+      document.documentElement.lang = lang;
+    }
+
+    // Watch Log
+    function logCustomerWatch(action) {
+      const entry = {
+        time: new Date().toLocaleString(),
+        mobile: state.customer.mobile || "Guest Visitor",
+        name: state.customer.name || "Unknown",
+        action
+      };
+      state.watchLogs.unshift(entry);
+      if (state.watchLogs.length > 50) state.watchLogs.pop();
+      saveState();
+    }
+
+    // Loan Calculator
+    function setTenure(months) {
+      state.tenure = months;
+      document.querySelectorAll(".tenure-btn").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.months) === months);
+      });
+      updateLoanCalculator();
+    }
+
+    function updateLoanCalculator() {
+      const amount = Number(document.getElementById("loan-amount").value);
+      const c = state.charges;
+      document.getElementById("loan-amount-display").textContent = `₹${amount.toLocaleString("en-IN")}`;
+      const totalFees = Number(c.partner) + Number(c.platform) + Number(c.tech) + Number(c.doc);
+      const gstAmt = Math.round((totalFees * Number(c.gst)) / 100);
+      const net = Math.max(0, amount - totalFees - gstAmt);
+      const r = Number(c.interest) / 12 / 100;
+      const n = state.tenure;
+      const emi = r > 0 ? Math.round((amount * r * Math.pow(1 + r, n)) / (Math.pow(1 + r, n) - 1)) : Math.round(amount / n);
+
+      document.getElementById("bd-interest").textContent = `${c.interest}% p.a.`;
+      document.getElementById("bd-partner").textContent = `₹${c.partner}`;
+      document.getElementById("bd-platform").textContent = `₹${c.platform}`;
+      document.getElementById("bd-tech").textContent = `₹${c.tech}`;
+      document.getElementById("bd-doc").textContent = `₹${c.doc}`;
+      document.getElementById("bd-gst").textContent = `₹${gstAmt} (${c.gst}%)`;
+      document.getElementById("bd-net").textContent = `₹${net.toLocaleString("en-IN")}`;
+      document.getElementById("bd-emi").textContent = `₹${emi.toLocaleString("en-IN")}/mo`;
+    }
+
+    function submitLoanApplication() {
+      const name = document.getElementById("loan-name").value.trim() || state.customer.name;
+      const mobile = document.getElementById("loan-mobile").value.trim() || state.customer.mobile;
+      const acc = document.getElementById("loan-acc").value.trim();
+      const ifsc = document.getElementById("loan-ifsc").value.trim().toUpperCase();
+      if (!name || mobile.length < 10) return showToast("பெயர் மற்றும் 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்", "error");
+
+      state.customer.name = name;
+      state.customer.mobile = mobile;
+      const app = {
+        id: "LM" + Math.floor(100000 + Math.random() * 900000),
+        name, mobile: "+91 " + mobile,
+        pan: state.kyc.pan || "PENDING",
+        acc: acc || "PENDING",
+        ifsc: ifsc || "PENDING",
+        amount: Number(document.getElementById("loan-amount").value),
+        rate: Number(state.charges.interest),
+        tenure: state.tenure,
+        status: "Pending",
+        nextStep: "",
+        avatar: state.kyc.selfie || "https://placehold.co/96x96/5b21b6/ffffff?text=" + name.charAt(0).toUpperCase(),
+        createdAt: new Date().toLocaleString()
+      };
+      state.applications.unshift(app);
+      logCustomerWatch(`Applied Loan ${app.id} (₹${app.amount})`);
+      saveState();
+      showToast(`விண்ணப்பம் ${app.id} வெற்றிகரமாக சமர்ப்பிக்கப்பட்டது!`, "success");
+      renderProfile();
+    }
+
+    // Customer OTP
+    function sendCustomerOTP() {
+      const mob = document.getElementById("cust-otp-mobile").value.trim();
+      if (mob.length < 10) return showToast("சரியான 10 இலக்க மொபைல் எண்ணை உள்ளிடவும்", "error");
+      state.customer.mobile = mob;
+      state.customer.generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+      saveState();
+      const b = document.getElementById("cust-otp-sim-banner");
+      b.classList.remove("hidden");
+      b.innerHTML = `<strong>SMS OTP Sent to +91 ${mob}:</strong> உங்கள் சோதனை OTP: <span class="font-mono font-bold text-purple-900">${state.customer.generatedOtp}</span>`;
+      logCustomerWatch(`Requested Customer OTP (+91 ${mob})`);
+      showToast("OTP உங்கள் மொபைலுக்கு அனுப்பப்பட்டது", "success");
+    }
+
+    function verifyCustomerOTP() {
+      const entered = document.getElementById("cust-otp-input").value.trim();
+      if (entered && entered === state.customer.generatedOtp) {
+        state.customer.otpVerified = true;
+        saveState();
+        document.getElementById("cust-otp-verified-badge").classList.remove("hidden");
+        updateHeaderStatus();
+        logCustomerWatch("Verified Customer OTP");
+        showToast("OTP சரிபார்க்கப்பட்டது!", "success");
+      } else {
+        showToast("தவறான OTP குறியீடு", "error");
+      }
+    }
+
+    // KYC 6-Step Sequential Flow
+    function goKycStep(step) {
+      for (let i = 1; i <= 6; i++) {
+        document.getElementById(`kyc-step-${i}`).classList.toggle("hidden", i !== step);
+        document.getElementById(`kyc-pill-${i}`).classList.toggle("active", i === step);
+      }
+    }
+
+    function updateKycProgress() {
+      const done = [
+        !!state.kyc.selfie, !!state.kyc.aadhaar, !!state.kyc.pan,
+        state.kyc.videoCall, state.kyc.audioCall, state.kyc.voice
+      ].filter(Boolean).length;
+      document.getElementById("kyc-progress-text").textContent = `${done}/6`;
+      document.getElementById("kyc-progress-bar").style.width = `${(done / 6) * 100}%`;
+      document.getElementById("header-kyc-status").textContent = `KYC: ${done}/6`;
+      const labels = [
+        [1, !!state.kyc.selfie], [2, !!state.kyc.aadhaar], [3, !!state.kyc.pan],
+        [4, state.kyc.videoCall], [5, state.kyc.audioCall], [6, state.kyc.voice]
+      ];
+      labels.forEach(([idx, ok]) => {
+        const el = document.getElementById(`status-step-${idx}`);
+        el.textContent = ok ? "✓ Verified" : "Pending";
+        el.className = ok ? "text-[11px] font-bold text-emerald-600" : "text-[11px] font-semibold text-slate-400";
+      });
+    }
+
+    async function startSelfieCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+        const v = document.getElementById("selfie-video");
+        v.srcObject = stream;
+        v.classList.remove("hidden");
+        document.getElementById("selfie-placeholder").classList.add("hidden");
+      } catch (e) {
+        showToast("கேமரா அனுமதி கிடைக்கவில்லை (HTTPS தேவை)", "error");
+      }
+    }
+
+    function captureSelfie() {
+      const v = document.getElementById("selfie-video");
+      const c = document.getElementById("selfie-canvas");
+      if (v.srcObject) {
+        c.width = v.videoWidth || 320;
+        c.height = v.videoHeight || 240;
+        c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+        state.kyc.selfie = c.toDataURL("image/jpeg", 0.7);
+        v.srcObject.getTracks().forEach(t => t.stop());
+        v.classList.add("hidden");
+        const p = document.getElementById("selfie-preview");
+        p.src = state.kyc.selfie;
+        p.classList.remove("hidden");
+      } else {
+        state.kyc.selfie = "https://placehold.co/160x120/5b21b6/ffffff?text=Selfie+OK";
+      }
+      saveState();
+      updateKycProgress();
+      showToast("Step 1 Selfie Verified!", "success");
+      setTimeout(() => goKycStep(2), 500);
+    }
+
+    function verifyAadhaar() {
+      const val = document.getElementById("kyc-aadhaar-input").value.trim();
+      if (val.length !== 12) return showToast("12 இலக்க Aadhaar எண்ணை உள்ளிடவும்", "error");
+      state.kyc.aadhaar = "XXXX-XXXX-" + val.slice(-4);
+      saveState();
+      updateKycProgress();
+      showToast("Step 2 Aadhaar Verified!", "success");
+      goKycStep(3);
+    }
+
+    function verifyPAN() {
+      const val = document.getElementById("kyc-pan-input").value.trim().toUpperCase();
+      if (val.length !== 10) return showToast("சரியான 10 எழுத்து PAN எண்ணை உள்ளிடவும்", "error");
+      state.kyc.pan = val;
+      saveState();
+      updateKycProgress();
+      showToast("Step 3 PAN Verified!", "success");
+      goKycStep(4);
+    }
+
+    async function startVideoCall() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        const v = document.getElementById("vcall-video");
+        v.srcObject = stream;
+        v.classList.remove("hidden");
+      } catch (e) {}
+      let sec = 0;
+      clearInterval(vcallInterval);
+      vcallInterval = setInterval(() => {
+        sec++;
+        document.getElementById("vcall-timer").textContent = `00:${String(sec).padStart(2, "0")}`;
+      }, 1000);
+      showToast("Video Call இணைக்கப்பட்டது", "info");
+    }
+
+    function completeVideoCall() {
+      clearInterval(vcallInterval);
+      const v = document.getElementById("vcall-video");
+      if (v.srcObject) v.srcObject.getTracks().forEach(t => t.stop());
+      state.kyc.videoCall = true;
+      saveState();
+      updateKycProgress();
+      showToast("Step 4 Video Call Verified!", "success");
+      goKycStep(5);
+    }
+
+    function startAudioCall() {
+      let sec = 0;
+      clearInterval(acallInterval);
+      document.getElementById("acall-status").textContent = "அழைப்பில் உள்ளீர்கள் (Connected)...";
+      acallInterval = setInterval(() => {
+        sec++;
+        document.getElementById("acall-timer").textContent = `00:${String(sec).padStart(2, "0")}`;
+      }, 1000);
+    }
+
+    function completeAudioCall() {
+      clearInterval(acallInterval);
+      state.kyc.audioCall = true;
+      saveState();
+      updateKycProgress();
+      showToast("Step 5 Audio Call Verified!", "success");
+      goKycStep(6);
+    }
+
+    async function toggleVoiceRecording() {
+      const btn = document.getElementById("btn-record-voice");
+      if (mediaRecorder && mediaRecorder.state === "recording") {
+        mediaRecorder.stop();
+        btn.innerHTML = `<i class="fa-solid fa-microphone mr-1"></i>Start Recording`;
+        return;
+      }
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        voiceChunks = [];
+        mediaRecorder.ondataavailable = e => voiceChunks.push(e.data);
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(voiceChunks, { type: "audio/webm" });
+          const url = URL.createObjectURL(blob);
+          const a = document.getElementById("voice-playback");
+          a.src = url;
+          a.classList.remove("hidden");
+          document.getElementById("voice-status").textContent = "குரல் பதிவு முடிந்தது! சரிபார்க்கவும்.";
+        };
+        mediaRecorder.start();
+        btn.innerHTML = `<i class="fa-solid fa-stop mr-1"></i>Stop Recording`;
+        document.getElementById("voice-status").textContent = "பதிவு செய்யப்படுகிறது...";
+      } catch (e) {
+        showToast("மைக்ரோஃபோன் அனுமதி கிடைக்கவில்லை", "error");
+      }
+    }
+
+    function completeVoiceVerification() {
+      state.kyc.voice = true;
+      saveState();
+      updateKycProgress();
+      showToast("அனைத்து 6 KYC படிகளும் வெற்றிகரமாக முடிந்தது!", "success");
+    }
+
+    // Profile
+    function renderProfile() {
+      document.getElementById("profile-name").textContent = state.customer.name || "Guest Customer";
+      document.getElementById("profile-mobile").textContent = state.customer.mobile ? `+91 ${state.customer.mobile}` : "Mobile not verified";
+      if (state.kyc.selfie) document.getElementById("profile-avatar").src = state.kyc.selfie;
+      const done = [!!state.kyc.selfie, !!state.kyc.aadhaar, !!state.kyc.pan, state.kyc.videoCall, state.kyc.audioCall, state.kyc.voice].filter(Boolean).length;
+      document.getElementById("profile-kyc-badge").textContent = `KYC: ${done}/6`;
+
+      const list = document.getElementById("profile-loans-list");
+      if (!state.applications.length) {
+        list.innerHTML = `<p class="text-slate-400">இன்னும் விண்ணப்பங்கள் இல்லை.</p>`;
+        return;
+      }
+      list.innerHTML = state.applications.map(a => `
+        <div class="p-3 rounded-xl border border-purple-100 bg-purple-50/40 space-y-1">
+          <div class="flex justify-between font-bold text-purple-950">
+            <span>${a.id} • ₹${Number(a.amount).toLocaleString("en-IN")}</span>
+            <span class="${a.status==='Approved'?'text-emerald-600':a.status==='Rejected'?'text-red-600':'text-amber-600'}">${a.status}</span>
+          </div>
+          ${a.nextStep ? `<div class="text-[11px] bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-lg font-semibold"><i class="fa-solid fa-arrow-right mr-1"></i>அடுத்த நிலை: ${a.nextStep}</div>` : ""}
+        </div>
+      `).join("");
+
+      const activeApproved = state.applications.find(a => a.status === "Approved" && a.nextStep);
+      const banner = document.getElementById("customer-active-loan-banner");
+      if (activeApproved) {
+        banner.classList.remove("hidden");
+        banner.innerHTML = `<div class="text-xs font-bold text-emerald-900"><i class="fa-solid fa-circle-check mr-1"></i>Loan ${activeApproved.id} Approved!</div>
+        <div class="text-xs text-emerald-800 mt-1">அடுத்த நிலை: <strong>${activeApproved.nextStep}</strong></div>`;
+      } else {
+        banner.classList.add("hidden");
+      }
+    }
+
+    // AI Assistant
+    function sendAiMessage() {
+      const input = document.getElementById("ai-input");
+      const text = input.value.trim();
+      if (!text) return;
+      const box = document.getElementById("ai-chat-box");
+      box.innerHTML += `<div class="bg-purple-700 text-white p-3 rounded-2xl rounded-tr-sm max-w-[85%] ml-auto">${text}</div>`;
+      input.value = "";
+      const q = text.toLowerCase();
+      let reply = "தயவுசெய்து Loan, OTP, KYC அல்லது Owner டேப்களைப் பயன்படுத்தவும். வேறு உதவி வேண்டுமா?";
+      if (q.includes("interest") || q.includes("வட்டி") || q.includes("fee") || q.includes("gst")) {
+        const c = state.charges;
+        reply = `தற்போதைய கட்டணங்கள்: Interest ${c.interest}%, Partner Fee ₹${c.partner}, Platform Fee ₹${c.platform}, Tech Fee ₹${c.tech}, Doc Fee ₹${c.doc}, GST ${c.gst}%.`;
+      } else if (q.includes("kyc")) {
+        reply = "6 தனித்தனி KYC படிகள் உள்ளன: 1. Selfie, 2. Aadhaar, 3. PAN, 4. Video Call, 5. Audio Call, 6. Voice Verification.";
+      } else if (q.includes("approve") || q.includes("அப்ரூவ்")) {
+        reply = "Owner/Admin Approve செய்வதற்கு முன் Next Step (Instant Disbursement / EMI Setup / E-Sign) தேர்வு செய்வார்கள். அது உங்கள் Profile மற்றும் Loan பக்கத்தில் காட்டும்.";
+      }
+      setTimeout(() => {
+        box.innerHTML += `<div class="bg-purple-50 text-purple-950 p-3 rounded-2xl rounded-tl-sm max-w-[85%]">${reply}</div>`;
+        box.scrollTop = box.scrollHeight;
+      }, 300);
+    }
+
+    // Owner & Admin Login
+    function switchLoginMode(mode) {
+      document.getElementById("owner-login-form").classList.toggle("hidden", mode !== "owner");
+      document.getElementById("admin-login-form").classList.toggle("hidden", mode !== "admin");
+      document.getElementById("login-mode-owner").className = mode === "owner" ? "py-2 rounded-lg text-xs font-bold bg-white shadow text-purple-900" : "py-2 rounded-lg text-xs font-bold text-slate-500";
+      document.getElementById("login-mode-admin").className = mode === "admin" ? "py-2 rounded-lg text-xs font-bold bg-white shadow text-purple-900" : "py-2 rounded-lg text-xs font-bold text-slate-500";
+    }
+
+    function sendOwnerOTP() {
+      state.ownerProfile.generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+      saveState();
+      const b = document.getElementById("owner-otp-sim-banner");
+      b.classList.remove("hidden");
+      b.innerHTML = `<strong>Owner OTP sent to ${state.ownerProfile.mobile}:</strong> <span class="font-mono font-bold text-purple-900">${state.ownerProfile.generatedOtp}</span>`;
+      showToast("Owner OTP அனுப்பப்பட்டது", "success");
+    }
+
+    function loginAsOwner() {
+      const otp = document.getElementById("owner-login-otp").value.trim();
+      const tfa = document.getElementById("owner-login-2fa").value.trim();
+      if (tfa !== state.ownerProfile.twoFA) return showToast("தவறான 2FA குறியீடு", "error");
+      if (!otp || otp !== state.ownerProfile.generatedOtp) return showToast("முதலில் OTP அனுப்பி சரியான OTP-ஐ உள்ளிடவும்", "error");
+      currentSession = { role: "owner", adminId: null };
+      openDashboard();
+    }
+
+    function loginAsAdmin() {
+      const id = document.getElementById("admin-login-id").value.trim().toLowerCase();
+      const pass = document.getElementById("admin-login-pass").value;
+      const adm = state.admins.find(a => (a.email.toLowerCase() === id || a.code.toLowerCase() === id) && a.pass === pass);
+      if (!adm) return showToast("தவறான Admin விவரங்கள்", "error");
+      currentSession = { role: "admin", adminId: adm.id };
+      openDashboard();
+    }
+
+    function openDashboard() {
+      document.getElementById("owner-login-card").classList.add("hidden");
+      document.getElementById("owner-dashboard").classList.remove("hidden");
+      const isOwner = currentSession.role === "owner";
+      document.getElementById("dash-title").textContent = isOwner ? "Owner Control" : "Admin Work Panel";
+      document.getElementById("dash-subtitle").textContent = isOwner ? "Full Access & Settings" : "Restricted: Approvals & Details Only";
+      document.getElementById("header-role-badge").textContent = isOwner ? "Owner" : "Admin";
+      document.querySelectorAll(".owner-only-pill").forEach(el => el.classList.toggle("hidden", !isOwner));
+      document.getElementById("admin-quota-banner").classList.toggle("hidden", isOwner);
+      if (!isOwner) updateAdminQuotaBanner();
+      loadOwnerConfigInputs();
+      switchOwnerSection("apps");
+      renderApplications();
+      renderAdmins();
+      renderWatchLogs();
+    }
+
+    function logoutPanel() {
+      currentSession = { role: "customer", adminId: null };
+      document.getElementById("owner-dashboard").classList.add("hidden");
+      document.getElementById("owner-login-card").classList.remove("hidden");
+      document.getElementById("header-role-badge").textContent = "Customer";
+    }
+
+    function switchOwnerSection(sec) {
+      ["apps", "profile", "charges", "security", "admins", "watch"].forEach(s => {
+        document.getElementById(`osec-${s}`).classList.toggle("hidden", s !== sec);
+        document.getElementById(`osec-pill-${s}`).classList.toggle("active", s === sec);
+      });
+    }
+
+    function loadOwnerConfigInputs() {
+      document.getElementById("cfg-owner-name").value = state.ownerProfile.name;
+      document.getElementById("cfg-owner-mobile").value = state.ownerProfile.mobile;
+      document.getElementById("cfg-interest").value = state.charges.interest;
+      document.getElementById("cfg-partner").value = state.charges.partner;
+      document.getElementById("cfg-platform").value = state.charges.platform;
+      document.getElementById("cfg-tech").value = state.charges.tech;
+      document.getElementById("cfg-doc").value = state.charges.doc;
+      document.getElementById("cfg-gst").value = state.charges.gst;
+      document.getElementById("cfg-2fa").value = state.ownerProfile.twoFA;
+      document.getElementById("cfg-backup-pass").value = state.ownerProfile.backupPass || "";
+    }
+
+    function saveOwnerProfile() {
+      state.ownerProfile.name = document.getElementById("cfg-owner-name").value.trim();
+      state.ownerProfile.mobile = document.getElementById("cfg-owner-mobile").value.trim();
+      saveState();
+      document.getElementById("login-owner-mobile-display").textContent = state.ownerProfile.mobile;
+      showToast("Owner Profile & OTP Number சேமிக்கப்பட்டது!", "success");
+    }
+
+    function saveCharges() {
+      state.charges = {
+        interest: Number(document.getElementById("cfg-interest").value),
+        partner: Number(document.getElementById("cfg-partner").value),
+        platform: Number(document.getElementById("cfg-platform").value),
+        tech: Number(document.getElementById("cfg-tech").value),
+        doc: Number(document.getElementById("cfg-doc").value),
+        gst: Number(document.getElementById("cfg-gst").value)
+      };
+      saveState();
+      updateLoanCalculator();
+      showToast("கட்டணங்கள் வெற்றிகரமாக அப்டேட் செய்யப்பட்டது!", "success");
+    }
+
+    function saveSecurity() {
+      state.ownerProfile.twoFA = document.getElementById("cfg-2fa").value.trim() || "222001";
+      state.ownerProfile.backupPass = document.getElementById("cfg-backup-pass").value;
+      saveState();
+      showToast("Security Settings சேமிக்கப்பட்டது!", "success");
+    }
+
+    // Admin Management
+    function addAdmin() {
+      const name = document.getElementById("adm-name").value.trim();
+      const code = document.getElementById("adm-code").value.trim().toUpperCase();
+      const email = document.getElementById("adm-email").value.trim();
+      const pass = document.getElementById("adm-pass").value;
+      const limit = Math.max(1, Number(document.getElementById("adm-limit").value));
+      if (!name || !code || !email || !pass) return showToast("அனைத்து Admin விவரங்களையும் பூர்த்தி செய்யவும்", "error");
+      state.admins.push({ id: "A" + Date.now(), name, code, email, pass, limit, used: 0 });
+      saveState();
+      renderAdmins();
+      showToast(`Admin ${name} சேர்க்கப்பட்டார் (Limit: ${limit})`, "success");
+    }
+
+    function removeAdmin(id) {
+      state.admins = state.admins.filter(a => a.id !== id);
+      saveState();
+      renderAdmins();
+      showToast("Admin நீக்கப்பட்டார்", "info");
+    }
+
+    function updateAdminLimit(id, val) {
+      const adm = state.admins.find(a => a.id === id);
+      if (adm) {
+        adm.limit = Math.max(0, Number(val));
+        saveState();
+        showToast("Admin Loan Offers Limit மாற்றப்பட்டது", "success");
+      }
+    }
+
+    function renderAdmins() {
+      const el = document.getElementById("admin-list");
+      if (!state.admins.length) {
+        el.innerHTML = `<p class="text-xs text-slate-400">இன்னும் Admin யாரும் சேர்க்கப்படவில்லை.</p>`;
+        return;
+      }
+      el.innerHTML = state.admins.map(a => `
+        <div class="p-3 rounded-xl border border-purple-200 bg-white space-y-2 text-xs">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="font-bold text-purple-950">${a.name} (${a.code})</div>
+              <div class="text-slate-500">${a.email}</div>
+            </div>
+            <button onclick="removeAdmin('${a.id}')" class="text-red-600 font-bold"><i class="fa-solid fa-trash"></i></button>
+          </div>
+          <div class="flex items-center justify-between bg-purple-50 px-2.5 py-1.5 rounded-lg">
+            <span>Loan Offers: <strong>${a.used} / ${a.limit}</strong></span>
+            <input type="number" value="${a.limit}" onchange="updateAdminLimit('${a.id}', this.value)"
+              class="w-16 px-2 py-1 rounded border border-purple-300 text-center bg-white" />
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function updateAdminQuotaBanner() {
+      const adm = state.admins.find(a => a.id === currentSession.adminId);
+      if (adm) document.getElementById("admin-quota-count").textContent = `${adm.used} / ${adm.limit}`;
+    }
+
+    // Applications with Pre-Approval Next-Step Selection
+    function renderApplications() {
+      const el = document.getElementById("osec-apps");
+      el.innerHTML = state.applications.map(a => `
+        <div class="card p-4 space-y-3 border-l-4 ${a.status==='Approved'?'border-emerald-500':a.status==='Rejected'?'border-red-500':'border-purple-600'}">
+          <div class="flex items-start gap-3">
+            <img src="${a.avatar}" class="w-12 h-12 rounded-full object-cover border-2 border-purple-200" alt="Customer" />
+            <div class="flex-1 text-xs">
+              <div class="font-bold text-sm text-purple-950">${a.name} (${a.id})</div>
+              <span class="inline-block mt-0.5 px-2 py-0.5 rounded-full font-bold text-[10px] ${a.status==='Approved'?'bg-emerald-100 text-emerald-800':a.status==='Rejected'?'bg-red-100 text-red-800':'bg-amber-100 text-amber-800'}">${a.status}</span>
+              <p class="text-slate-600 mt-1">${a.mobile} • PAN ${a.pan}</p>
+              <p class="text-slate-500">A/C ${a.acc} (${a.ifsc})</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div>
+              <label class="font-semibold text-slate-600">Amount (₹)</label>
+              <input id="amt-${a.id}" type="number" value="${a.amount}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-purple-200" />
+            </div>
+            <div>
+              <label class="font-semibold text-slate-600">Rate (%)</label>
+              <input id="rate-${a.id}" type="number" value="${a.rate}" class="w-full mt-1 px-2.5 py-1.5 rounded-lg border border-purple-200" />
+            </div>
+          </div>
+
+          <!-- Pre-Approval Next Step Selector -->
+          <div class="text-xs">
+            <label class="font-bold text-purple-900">Approve பண்றதுக்கு முன் அடுத்த நிலையை Select செய்யவும்:</label>
+            <select id="next-${a.id}" class="w-full mt-1 px-2.5 py-2 rounded-xl border border-purple-300 bg-purple-50/60 font-semibold text-purple-950">
+              <option value="Instant Bank Disbursement" ${a.nextStep==='Instant Bank Disbursement'?'selected':''}>Instant Bank Disbursement</option>
+              <option value="EMI Schedule & Repayment Setup" ${a.nextStep==='EMI Schedule & Repayment Setup'?'selected':''}>EMI Schedule & Repayment Setup</option>
+              <option value="Loan Agreement E-Sign" ${a.nextStep==='Loan Agreement E-Sign'?'selected':''}>Loan Agreement E-Sign</option>
+              <option value="Additional Verification Required" ${a.nextStep==='Additional Verification Required'?'selected':''}>Additional Verification Required</option>
+            </select>
+          </div>
+
+          ${a.nextStep ? `<div class="text-[11px] bg-emerald-50 text-emerald-800 px-3 py-1.5 rounded-xl font-semibold">Selected Next Step: ${a.nextStep}</div>` : ""}
+
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="decideLoan('${a.id}', 'Approved')" class="btn-success py-2.5 rounded-xl text-xs font-bold">✓ Approve</button>
+            <button onclick="decideLoan('${a.id}', 'Rejected')" class="btn-danger py-2.5 rounded-xl text-xs font-bold">× Reject</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function decideLoan(id, decision) {
+      const app = state.applications.find(a => a.id === id);
+      if (!app) return;
+      if (decision === "Approved" && currentSession.role === "admin") {
+        const adm = state.admins.find(a => a.id === currentSession.adminId);
+        if (adm && adm.used >= adm.limit) {
+          return showToast(`உங்கள் Loan Offers வரம்பு (${adm.limit}) முடிந்துவிட்டது!`, "error");
+        }
+        if (adm) { adm.used++; updateAdminQuotaBanner(); }
+      }
+      app.amount = Number(document.getElementById(`amt-${id}`).value);
+      app.rate = Number(document.getElementById(`rate-${id}`).value);
+      app.status = decision;
+      app.nextStep = decision === "Approved" ? document.getElementById(`next-${id}`).value : "";
+      saveState();
+      renderApplications();
+      renderProfile();
+      showToast(`Loan ${id} -> ${decision} ${app.nextStep ? '('+app.nextStep+')' : ''}`, decision === "Approved" ? "success" : "info");
+    }
+
+    // Customer's Watch Logs
+    function renderWatchLogs() {
+      const el = document.getElementById("watch-logs-list");
+      if (!state.watchLogs.length) {
+        el.innerHTML = `<p class="text-slate-400">இன்னும் பார்வையாளர் பதிவுகள் இல்லை.</p>`;
+        return;
+      }
+      el.innerHTML = state.watchLogs.map(w => `
+        <div class="p-2.5 rounded-xl bg-purple-50 border border-purple-100">
+          <div class="flex justify-between font-bold text-purple-950">
+            <span>${w.name} (${w.mobile})</span>
+            <span class="text-[10px] text-slate-500">${w.time}</span>
+          </div>
+          <div class="text-purple-800 mt-0.5">${w.action}</div>
+        </div>
+      `).join("");
+    }
+
+    function clearWatchLogs() {
+      state.watchLogs = [];
+      saveState();
+      renderWatchLogs();
+    }
+
+    function updateHeaderStatus() {
+      document.getElementById("header-otp-status").textContent = state.customer.otpVerified ? "OTP: ✓" : "OTP: ⏳";
+    }
+
+    // Initialize
+    window.onload = function () {
+      document.getElementById("lang-select").value = state.lang;
+      changeLanguage(state.lang);
+      updateLoanCalculator();
+      updateKycProgress();
+      updateHeaderStatus();
+      renderProfile();
+    };
+  </script>
+</body>
+</html>
